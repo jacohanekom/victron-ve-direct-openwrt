@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=victron-ve-direct-collectd
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_MAINTAINER:=Jaco Hanekom <jhanekom@gmail.com>
 PKG_LICENSE:=custom
@@ -14,6 +14,8 @@ define Package/victron-ve-direct-collectd
   CATEGORY:=Network
   TITLE:=Historical graphing for victron-ve-direct via collectd/RRD
   URL:=https://github.com/jacohanekom/victron-ve-direct-openwrt
+  # Scripts only, so one build installs on every architecture.
+  PKGARCH:=all
   # luci-app-statistics already pulls in collectd, rrdtool1, and
   # collectd-mod-rrdtool -- only collectd-mod-exec (the input side)
   # needs to be added explicitly here.

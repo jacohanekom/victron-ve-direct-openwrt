@@ -79,8 +79,8 @@ All `.ipk`s land in `bin/packages/<arch>/victron-ve-direct/`. CI builds
 OpenWrt 24.10.4 (`opkg`/`.ipk`) and 25.12.5 (`apk`/`.apk` -- 25.12
 switched the default package format), each targeting `aarch64_cortex-a76`
 (Raspberry Pi Compute Module 5 / Pi 5, BCM2712 -- this project suite's
-usual hardware) and `x86_64` as a fast generic sanity check -- four
-matrix entries in total. Grab whichever format matches your router's
+usual hardware), `ipq40xx/mikrotik` (MikroTik hAP ac2, see below) and
+`x86_64` as a fast generic sanity check -- six matrix entries in total. Grab whichever format matches your router's
 OpenWrt version.
 
 `victron-ve-direct-collectd` is built by a **separate** workflow,
@@ -99,10 +99,40 @@ tagged release.
 
 Like the main workflow, it builds against both OpenWrt 24.10.4
 (`opkg`/`.ipk`) and 25.12.5 (`apk`/`.apk`), single-arch
-(`aarch64_cortex-a76`) for each -- there's no compiled code of this
-package's own that would differ between architectures, so a second
-arch per version would only double an already expensive build for no
-extra coverage.
+(`aarch64_cortex-a76`) for each -- the package is scripts only and
+marked `PKGARCH:=all`, so that one build installs on any architecture,
+including the hAP ac2.
+
+## MikroTik hAP ac2
+
+The router must already be running OpenWrt (`ipq40xx/mikrotik`, profile
+`mikrotik_hap-ac2`) -- these packages can't run on RouterOS. Its USB
+host drivers are in the stock image.
+
+1. Plug the VE.Direct USB cable into the router's USB port.
+2. Download the `ipq40xx-mikrotik` build artifact matching your OpenWrt
+   version and copy both packages to the router (`-O` because OpenWrt
+   has no SFTP server by default):
+
+   ```sh
+   scp -O victron-ve-direct* luci-app-victron-ve-direct* root@192.168.1.1:/tmp/
+   ```
+
+3. Install on the router. It needs internet access, since the
+   USB-serial drivers and Avahi come from OpenWrt's own repositories:
+
+   ```sh
+   # OpenWrt 24.10
+   opkg update && opkg install /tmp/*victron-ve-direct*.ipk
+
+   # OpenWrt 25.12
+   apk update && apk add --allow-untrusted /tmp/*victron-ve-direct*.apk
+   ```
+
+4. Check it: `ls /dev/ttyUSB*`, then `echo status | nc 127.0.0.1 8562`.
+
+`victron-ve-direct-collectd` works too, but its hourly RRD backup writes
+to the router's 16 MB NOR flash; consider removing that cron line.
 
 ## Configuration
 
