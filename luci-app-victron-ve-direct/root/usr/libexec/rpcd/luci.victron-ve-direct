@@ -6,7 +6,8 @@
 . /lib/functions.sh
 . /usr/share/libubox/jshn.sh
 
-rpc_status() {
+# Send one command line to the daemon and dump its key=value reply as JSON.
+ctrl_command() {
 	local ctrl_port
 	config_load victron-ve-direct
 	config_get ctrl_port output ctrl_port 8562
@@ -18,7 +19,7 @@ rpc_status() {
 	# always responds and closes immediately, so a bare connection is
 	# safe without one.
 	local reply
-	reply="$(printf 'status\n' | nc 127.0.0.1 "$ctrl_port" 2>/dev/null)"
+	reply="$(printf '%s\n' "$1" | nc 127.0.0.1 "$ctrl_port" 2>/dev/null)"
 
 	json_init
 	if [ -z "$reply" ]; then
@@ -47,10 +48,39 @@ EOF
 	json_cleanup
 }
 
+# Deliberately not a generic "set": LuCI users only get these three values
+# of the charger's load_mode register.
+rpc_set_load() {
+	local input mode value
+	read -r input
+	json_load "$input" 2>/dev/null
+	json_get_var mode mode
+	json_cleanup
+
+	case "$mode" in
+		off)  value=0 ;;
+		auto) value=1 ;;
+		on)   value=4 ;;
+		*)
+			json_init
+			json_add_boolean ok 0
+			json_add_string error "mode must be on, off or auto"
+			json_dump
+			json_cleanup
+			return
+			;;
+	esac
+
+	ctrl_command "set load_mode $value"
+}
+
 case "$1" in
 	list)
 		json_init
 		json_add_object status
+		json_close_object
+		json_add_object set_load
+		json_add_string mode mode
 		json_close_object
 		json_dump
 		json_cleanup
@@ -58,7 +88,10 @@ case "$1" in
 	call)
 		case "$2" in
 			status)
-				rpc_status
+				ctrl_command status
+				;;
+			set_load)
+				rpc_set_load
 				;;
 		esac
 		;;

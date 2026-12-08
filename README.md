@@ -199,8 +199,8 @@ exposes, using the VE.Direct HEX protocol on the same serial line:
 echo 'set absorption_voltage 14.40' | nc 127.0.0.1 8562
 ```
 
-This is CLI/TCP-only for now -- the LuCI page covers live status and
-UCI settings, not a register browser. See the upstream
+Apart from switching the load output, this is CLI/TCP-only for now --
+the LuCI page is not a register browser. See the upstream
 [victron_ve_direct README](https://github.com/jacohanekom/victron_ve_direct)
 for the full command reference and register catalogue; the protocol is
 identical here.
@@ -251,6 +251,10 @@ with:
   `luci.victron-ve-direct` rpcd backend that queries `ctrl_port`
   directly, same as `echo status | nc`), auto-refreshing on LuCI's own
   configured poll interval without disturbing the settings form below it.
+- Load output buttons (chargers with a load output only): On, Off and
+  Automatic, which write `load_mode` 4, 0 and 1. **On** overrides the
+  charger's low-battery disconnect; Automatic (BatteryLife) restores it.
+  Needs `control.allow_set`.
 - A standard UCI form below it for editing `device`, `output`,
   `control`, and `mdns` settings, which requires Save & Apply (triggers
   an automatic service reload).
