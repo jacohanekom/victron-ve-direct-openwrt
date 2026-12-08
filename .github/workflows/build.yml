@@ -21,7 +21,7 @@ jobs:
     # noticeably slower than 24.10/opkg (~15m vs ~10m observed, apk
     # packaging/signing overhead plus a larger default kmod set) --
     # sized with headroom above that, not just the faster opkg case.
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -69,9 +69,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Release SDK images already contain the SDK, but also setup.sh,
+      # and the action re-downloads ~200 MB from OpenWrt's (often very
+      # slow) mirrors whenever that file exists. Patch the action to
+      # download only if the SDK is really missing.
+      - uses: actions/checkout@v4
+        with:
+          repository: openwrt/gh-action-sdk
+          ref: v11
+          path: .gh-action-sdk
+          persist-credentials: false
+
+      - name: Skip redundant SDK download
+        run: |
+          grep -qF '[ ! -f setup.sh ] ||' .gh-action-sdk/entrypoint.sh
+          sed -i 's#\[ ! -f setup.sh \] ||#[ -x scripts/feeds ] ||#' .gh-action-sdk/entrypoint.sh
+          grep -nF '[ -x scripts/feeds ] || bash setup.sh' .gh-action-sdk/entrypoint.sh
+
       - name: Build via OpenWrt SDK
-        uses: openwrt/gh-action-sdk@v11
-        timeout-minutes: 25
+        uses: ./.gh-action-sdk
+        timeout-minutes: 40
         env:
           ARCH: ${{ matrix.arch }}
           # victron-ve-direct-collectd is deliberately NOT built here.
